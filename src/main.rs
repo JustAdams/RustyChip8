@@ -3,6 +3,7 @@ use chip8::rom::ROM;
 use macroquad::audio;
 use macroquad::color::{BLACK, WHITE};
 use macroquad::input::{KeyCode, is_key_down, is_key_pressed};
+use macroquad::prelude::draw_text;
 use macroquad::shapes::{draw_line, draw_rectangle};
 use macroquad::time::get_frame_time;
 use macroquad::window::{Conf, clear_background, next_frame};
@@ -48,6 +49,8 @@ async fn main() {
             is_running = false;
         }
 
+        get_user_input(&mut chip8);
+
         // update timers by 60Hz
         if curr_timer < timer_update {
             curr_timer += get_frame_time();
@@ -84,15 +87,24 @@ async fn main() {
         draw_line(GAME_WIDTH, 0.0, GAME_WIDTH, GAME_HEIGHT, 2.0, WHITE);
 
         if debug_mode {
-            // current key input
-            // let curr_input = curr_key.unwrap_or_default();
-            // draw_text(
-            //     format!("Current Input: {:#02x}", curr_input).as_str(),
-            //     GAME_WIDTH + 10.0,
-            //     25.0,
-            //     25.0,
-            //     WHITE,
-            // );
+            let mut pressed_keys: Vec<u8> = vec![];
+            for &(keycode, chip8_key) in &KEY_MAP {
+                if chip8.keypad[chip8_key as usize] {
+                    pressed_keys.push(chip8_key);
+                }
+            }
+
+            let mut draw_y = 25.0;
+            for key in pressed_keys {
+                draw_text(
+                    format!("Current Input: {:#02x}", key).as_str(),
+                    GAME_WIDTH + 10.0,
+                    draw_y,
+                    25.0,
+                    WHITE,
+                );
+                draw_y += 25.0;
+            }
         }
 
         next_frame().await
