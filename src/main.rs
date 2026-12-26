@@ -4,7 +4,6 @@ use macroquad::audio;
 use macroquad::color::{BLACK, WHITE};
 use macroquad::input::{KeyCode, is_key_down, is_key_pressed};
 use macroquad::shapes::{draw_line, draw_rectangle};
-use macroquad::text::draw_text;
 use macroquad::time::get_frame_time;
 use macroquad::window::{Conf, clear_background, next_frame};
 use std::env;
@@ -27,10 +26,9 @@ fn window_conf() -> Conf {
 #[macroquad::main(window_conf)]
 async fn main() {
     let debug_mode: bool = true;
-    let mut opcode_stack: Vec<u16> = vec![];
-    let sound1 = audio::load_sound("resources/sound.wav").await.unwrap();
+    let sound = audio::load_sound("resources/sound.wav").await.unwrap();
     let args: Vec<String> = env::args().collect();
-    let mut rom_path = "IBM Logo.ch8";
+    let mut rom_path = "outlaw.ch8";
     if args.len() > 1 {
         rom_path = &args[1];
     }
@@ -49,8 +47,6 @@ async fn main() {
         if is_key_pressed(KeyCode::Escape) {
             is_running = false;
         }
-        let curr_key = get_user_input();
-        chip8.set_input_key(curr_key);
 
         // update timers by 60Hz
         if curr_timer < timer_update {
@@ -60,7 +56,8 @@ async fn main() {
             curr_timer = 0.0;
         }
         if chip8.sound_timer > 0 {
-            audio::play_sound_once(&sound1);
+            audio::play_sound_once(&sound);
+            chip8.sound_timer = 1;
         }
 
         // execute
@@ -88,70 +85,42 @@ async fn main() {
 
         if debug_mode {
             // current key input
-            let curr_input = curr_key.unwrap_or_default();
-            draw_text(
-                format!("Current Input: {:#02x}", curr_input).as_str(),
-                GAME_WIDTH + 10.0,
-                25.0,
-                25.0,
-                WHITE,
-            );
+            // let curr_input = curr_key.unwrap_or_default();
+            // draw_text(
+            //     format!("Current Input: {:#02x}", curr_input).as_str(),
+            //     GAME_WIDTH + 10.0,
+            //     25.0,
+            //     25.0,
+            //     WHITE,
+            // );
         }
 
         next_frame().await
     }
 }
 
-fn get_user_input() -> Option<u8> {
-    let mut curr_key: Option<u8> = None;
+const KEY_MAP: [(KeyCode, u8); 16] = [
+    (KeyCode::Key1, 0x1),
+    (KeyCode::Key2, 0x2),
+    (KeyCode::Key3, 0x3),
+    (KeyCode::Key4, 0xC),
+    (KeyCode::Q, 0x4),
+    (KeyCode::W, 0x5),
+    (KeyCode::E, 0x6),
+    (KeyCode::R, 0xD),
+    (KeyCode::A, 0x7),
+    (KeyCode::S, 0x8),
+    (KeyCode::D, 0x9),
+    (KeyCode::F, 0xE),
+    (KeyCode::Z, 0xA),
+    (KeyCode::X, 0x0),
+    (KeyCode::C, 0xB),
+    (KeyCode::V, 0xF),
+];
 
-    if is_key_down(KeyCode::Key1) {
-        curr_key = Some(0x1);
+fn get_user_input(chip8: &mut Chip8) {
+    // every pressed key in the keypad will be marked as true within the chip8 keypad
+    for &(keycode, chip8_key) in &KEY_MAP {
+        chip8.keypad[chip8_key as usize] = is_key_down(keycode);
     }
-    if is_key_down(KeyCode::Key2) {
-        curr_key = Some(0x2);
-    }
-    if is_key_down(KeyCode::Key3) {
-        curr_key = Some(0x3);
-    }
-    if is_key_down(KeyCode::Key4) {
-        curr_key = Some(0xC);
-    }
-    if is_key_down(KeyCode::Q) {
-        curr_key = Some(0x4);
-    }
-    if is_key_down(KeyCode::W) {
-        curr_key = Some(0x5);
-    }
-    if is_key_down(KeyCode::E) {
-        curr_key = Some(0x6);
-    }
-    if is_key_down(KeyCode::R) {
-        curr_key = Some(0xD);
-    }
-    if is_key_down(KeyCode::A) {
-        curr_key = Some(0x7);
-    }
-    if is_key_down(KeyCode::S) {
-        curr_key = Some(0x8);
-    }
-    if is_key_down(KeyCode::D) {
-        curr_key = Some(0x9);
-    }
-    if is_key_down(KeyCode::F) {
-        curr_key = Some(0xE);
-    }
-    if is_key_down(KeyCode::Z) {
-        curr_key = Some(0xA);
-    }
-    if is_key_down(KeyCode::X) {
-        curr_key = Some(0x0);
-    }
-    if is_key_down(KeyCode::C) {
-        curr_key = Some(0xB);
-    }
-    if is_key_down(KeyCode::V) {
-        curr_key = Some(0xF);
-    }
-    curr_key
 }

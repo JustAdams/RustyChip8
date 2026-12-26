@@ -1,7 +1,7 @@
 use crate::display::Display;
 use crate::opcode::Opcode;
 use crate::rom::ROM;
-
+/**/
 pub mod rom;
 
 pub mod display;
@@ -29,13 +29,6 @@ const FONT: [u8; 80] = [
     0xF0, 0x80, 0xF0, 0x80, 0x80, // F
 ];
 
-pub enum CurrentKey {
-    LEFT,
-    RIGHT,
-    UP,
-    DOWN,
-}
-
 pub struct Chip8 {
     pub ram: [u8; 4096],
     pub display: Display,
@@ -48,7 +41,7 @@ pub struct Chip8 {
     pub call_stack: Vec<u16>,
     pub delay_timer: u8,
     pub sound_timer: u8,
-    pub curr_input_key: Option<u8>,
+    pub keypad: [bool; 16],
 }
 impl Default for Chip8 {
     fn default() -> Self {
@@ -66,7 +59,7 @@ impl Chip8 {
             call_stack: Vec::new(),
             delay_timer: 0,
             sound_timer: 0,
-            curr_input_key: None,
+            keypad: [false; 16],
         };
 
         for i in 0..FONT.len() {
@@ -155,10 +148,6 @@ impl Chip8 {
         for i in 0..load.len() {
             self.ram[start_pos as usize + i] = load[i];
         }
-    }
-
-    pub fn set_input_key(&mut self, input_key: Option<u8>) {
-        self.curr_input_key = input_key;
     }
 
     /** Decrements timers by a given delta, usually 60 times per second (60Hz) */
@@ -345,23 +334,20 @@ impl Chip8 {
 
     /** Skips instruction if key in VX is pressed */
     fn op_ex9e(&mut self, x: usize) {
-        match self.curr_input_key {
-            None => self.pc += 2,
-            Some(val) => match self.var_reg[x] == val {
-                true => self.pc += 2,
-                false => {}
-            },
+        let key = self.var_reg[x] as usize;
+        if self.keypad[key] {
+            self.pc += 2;
         }
     }
 
     /** Skips instruction if key in VX is NOT pressed */
     fn op_exa1(&mut self, x: usize) {
-        match self.curr_input_key {
-            None => self.pc += 2,
-            Some(val) => match self.var_reg[x] == val {
-                true => {}
-                false => self.pc += 2,
-            },
+        let key = self.var_reg[x] as usize;
+        if key < 0 || key > self.keypad.len() {
+            self.pc += 2;
+        }
+        if !self.keypad[key] {
+            self.pc += 2;
         }
     }
 
@@ -371,9 +357,15 @@ impl Chip8 {
 
     /** Get key - stops executing instructions and waits for key input */
     fn op_fx0a(&mut self, x: usize) {
-        match self.curr_input_key {
-            Some(val) => self.var_reg[x] = val,
-            None => self.pc -= 2,
+        let mut is_key_pressed = false;
+        for i in 0..self.keypad.len() {
+            if self.keypad[i] == true {
+                is_key_pressed = true;
+                self.var_reg[x] = i as u8;
+            }
+        }
+        if !is_key_pressed {
+            self.pc -= 2;
         }
     }
 
